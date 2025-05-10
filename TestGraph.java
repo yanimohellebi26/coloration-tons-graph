@@ -1,4 +1,5 @@
 import java.util.*;
+import java.util.Queue;
 import java.io.File;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -12,6 +13,15 @@ public class TestGraph {
     private int[][] couleursParSommet = new int[MAX_SOMMETS][MAX_COULEURS];
     private int[][] distances; // Matrice des distances entre sommets
 
+
+
+/**
+ * Fonction TP3 : Génération de graphe 
+ * Différence avec notre projet :
+ * - Notre fonction est quasiment identique sur le plan algorithmique
+ * - Nous avons gardé la même structure de génération aléatoire de graphes
+ * - La seule différence est que nous avons utilisé des noms de variables plus explicites
+ */
     public void genererGraphe(int nbSommets, int probabiliteArete) {
         Random aleatoire = new Random();
         for (int i = 0; i < nbSommets; i++) {
@@ -100,13 +110,40 @@ public class TestGraph {
         }
     }
 
+
+
+
+/* 
+ * Version originale de notre TP3 en C++ :
+ * 
+ * void generegraphe(int n, int p) {
+ *     srand(time(NULL));
+ *     for (int i = 0; i < n; i++) {
+ *         for (int j = i + 1; j < n; j++) {
+ *             adj[i][j] = adj[j][i] = (rand() % 100 < p) ? 1 : 0;
+ *         }
+ *         adj[i][i] = 0;
+ *     }
+ * }
+ */
+
+/**
+ * Fonction TP3 : Vérification de compatibilité des couleurs (version Java)
+ * Différence avec notre projet :
+ * - Cette fonction est beaucoup plus simple que celle de notre projet
+ * - Elle vérifie simplement si une couleur est valide pour un sommet en regardant les adjacences directes
+ * - Notre fonction de projet est plus sophistiquée car elle gère :
+ *   - Les ensembles de couleurs (b couleurs par sommet)
+ *   - Les distances entre sommets au lieu de juste l'adjacence
+ *   - Le nombre de couleurs communes en relation avec la distance
+ */
     /**
      * Vérifie si l'ensemble de couleurs attribué à un sommet respecte les contraintes
      * @param sommet Sommet à vérifier
      * @param b Nombre de couleurs par sommet
      * @param nbSommets Nombre total de sommets
      * @return true si l'ensemble est valide, false sinon
-     */
+     */ 
     private boolean ensembleCouleurConvient(int sommet, int b, int nbSommets) {
         for (int autreSommet = 0; autreSommet < nbSommets; autreSommet++) {
             if (autreSommet != sommet) {
@@ -138,6 +175,34 @@ public class TestGraph {
         return true;
     }
   
+    /*
+ * Version originale de notre TP3 en C++ :
+ * 
+ * bool convient(int s, int c, int couleur[]) {
+ *     for (int i = 0; i < n; i++) {
+ *         if (adj[s][i] && couleur[i] == c) 
+ *             return false;
+ *     }
+ *     return true;
+ * }
+ */
+
+/**
+ * Fonction TP3 : Coloration Gloutonne (version Java)
+ * Différence avec notre projet :
+ * - Cette fonction est une implémentation simple de l'algorithme glouton
+ * - Elle attribue une seule couleur par sommet
+ * - Notre version du projet est plus complexe car elle :
+ *   - Attribue b couleurs différentes par sommet
+ *   - Vérifie la compatibilité en fonction des distances
+ *   - Utilise une logique plus élaborée pour la vérification des contraintes
+ */
+    /**
+     * Coloration gloutonne par tons
+     * @param nbSommets Nombre de sommets
+     * @param b Nombre de couleurs par sommet
+     * @return Le nombre maximum de couleurs utilisées
+     */
     public int colorationParTons(int nbSommets, int b) {
         // Initialiser les couleurs
         for (int i = 0; i < nbSommets; i++) {
@@ -191,6 +256,46 @@ public class TestGraph {
         return maxCouleur;
     }
 
+
+    /*
+ * Version originale de notre TP3 en C++ :
+ * 
+ * int ColorGlouton() {
+ *     for (int i = 0; i < n; i++) 
+ *         couleur2[i] = 0;
+ *     for (int i = 0; i < n; i++) {
+ *         int c = 1;
+ *         while (!convient(i, c, couleur2)) 
+ *             c++;
+ *         couleur2[i] = c;
+ *     }
+ *     int maxCouleur = 0;
+ *     for (int i = 0; i < n; i++) 
+ *         if (couleur2[i] > maxCouleur) 
+ *             maxCouleur = couleur2[i];
+ *     return maxCouleur;
+ * }
+ */
+
+/**
+ * Fonction TP3 : Coloration DSATUR (version Java)
+ * Différence avec notre projet :
+ * - Les deux implémentent l'algorithme DSATUR mais avec des différences importantes
+ * - Cette version du TP3 :
+ *   - Attribue une seule couleur par sommet
+ *   - Utilise un ensemble (Set) pour calculer le degré de saturation
+ * - Notre version du projet :
+ *   - Attribue b couleurs différentes par sommet
+ *   - Prend en compte les distances entre sommets
+ *   - Utilise une fonction plus complexe pour calculer le degré de saturation
+ *   - Gère les contraintes de coloration par tons
+ */
+    /**
+     * Coloration DSATUR par tons
+     * @param nbSommets Nombre de sommets
+     * @param b Nombre de couleurs par sommet
+     * @return Le nombre maximum de couleurs utilisées
+     */
     public int dsaturParTons(int nbSommets, int b) {
         // Initialisation
         for (int i = 0; i < nbSommets; i++) {
@@ -293,7 +398,7 @@ public class TestGraph {
         }
         return couleursVoisines.size();
     }
-
+// pour les deux méthodes de dessin on les a faite avec chatgpt juste pour avoir un visuel de quoi verifier la sureté de nos alogorithmes
     public void dessinerGrapheAvecAretes(int nbSommets, int b, int tailleImage, String nomFichierImage) {
         int rayon = tailleImage / 3;
         int centreX = tailleImage / 2;
