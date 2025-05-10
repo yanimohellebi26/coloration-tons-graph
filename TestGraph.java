@@ -1,0 +1,471 @@
+import java.util.*;
+import java.io.File;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import javax.swing.*;
+import javax.imageio.ImageIO;
+
+public class TestGraph {
+    private static final int MAX_SOMMETS = 100;
+    private static final int MAX_COULEURS = 100;
+    private int[][] matriceAdjacence = new int[MAX_SOMMETS][MAX_SOMMETS];
+    private int[][] couleursParSommet = new int[MAX_SOMMETS][MAX_COULEURS];
+    private int[][] distances; // Matrice des distances entre sommets
+
+    public void genererGraphe(int nbSommets, int probabiliteArete) {
+        Random aleatoire = new Random();
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = i + 1; j < nbSommets; j++) {
+                if (aleatoire.nextInt(100) < probabiliteArete) {
+                    matriceAdjacence[i][j] = 1;
+                    matriceAdjacence[j][i] = 1;
+                } else {
+                    matriceAdjacence[i][j] = 0;
+                    matriceAdjacence[j][i] = 0;
+                }
+            }
+            matriceAdjacence[i][i] = 0;
+        }
+    }
+
+    /**
+     * Génère un graphe circulant C_n(1,t)
+     * @param n Nombre de sommets
+     * @param t Distance pour les arêtes supplémentaires
+     */
+    public void genererGrapheCirculant(int n, int t) {
+        // Réinitialiser la matrice d'adjacence
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                matriceAdjacence[i][j] = 0;
+            }
+        }
+
+        // Ajouter les arêtes du cycle
+        for (int i = 0; i < n; i++) {
+            matriceAdjacence[i][(i + 1) % n] = 1;
+            matriceAdjacence[i][(i - 1 + n) % n] = 1;
+        }
+
+        // Ajouter les arêtes à distance t
+        for (int i = 0; i < n; i++) {
+            matriceAdjacence[i][(i + t) % n] = 1;
+            matriceAdjacence[i][(i - t + n) % n] = 1;
+        }
+    }
+
+    /**
+     * Calcule la distance BFS entre deux sommets
+     * @param source Sommet source
+     * @param cible Sommet cible
+     * @param nbSommets Nombre total de sommets
+     * @return Distance entre source et cible, Integer.MAX_VALUE si non connectés
+     */
+    public int calculerDistanceBFS(int source, int cible, int nbSommets) {
+        int[] distances = new int[nbSommets];
+        Arrays.fill(distances, -1);
+        distances[source] = 0;
+        Queue<Integer> queue = new LinkedList<>();
+        queue.add(source);
+
+        while (!queue.isEmpty()) {
+            int courant = queue.poll();
+            if (courant == cible) {
+                return distances[courant];
+            }
+            for (int voisin = 0; voisin < nbSommets; voisin++) {
+                if (matriceAdjacence[courant][voisin] == 1 && distances[voisin] == -1) {
+                    distances[voisin] = distances[courant] + 1;
+                    queue.add(voisin);
+                }
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    /**
+     * Pré-calcule toutes les distances entre les sommets
+     * @param nbSommets Nombre de sommets dans le graphe
+     */
+    public void precalculerDistances(int nbSommets) {
+        distances = new int[nbSommets][nbSommets];
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = 0; j < nbSommets; j++) {
+                if (i == j) {
+                    distances[i][j] = 0;
+                } else {
+                    distances[i][j] = calculerDistanceBFS(i, j, nbSommets);
+                }
+            }
+        }
+    }
+
+    /**
+     * Vérifie si l'ensemble de couleurs attribué à un sommet respecte les contraintes
+     * @param sommet Sommet à vérifier
+     * @param b Nombre de couleurs par sommet
+     * @param nbSommets Nombre total de sommets
+     * @return true si l'ensemble est valide, false sinon
+     */
+    private boolean ensembleCouleurConvient(int sommet, int b, int nbSommets) {
+        for (int autreSommet = 0; autreSommet < nbSommets; autreSommet++) {
+            if (autreSommet != sommet) {
+                int distance = distances[sommet][autreSommet];
+                if (distance == Integer.MAX_VALUE) {
+                    continue; // Sommets non connectés
+                }
+    
+                int nbCouleursCommunes = 0;
+                for (int i = 0; i < b; i++) {
+                    int couleurSommet = couleursParSommet[sommet][i];
+                    if (couleurSommet == 0) continue; // Pas encore attribuée
+    
+                    for (int j = 0; j < b; j++) {
+                        int couleurAutre = couleursParSommet[autreSommet][j];
+                        if (couleurAutre == 0) continue; // Pas encore attribuée
+    
+                        if (couleurSommet == couleurAutre) {
+                            nbCouleursCommunes++;
+                        }
+                    }
+                }
+    
+                if (nbCouleursCommunes >= distance) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+  
+    public int colorationParTons(int nbSommets, int b) {
+        // Initialiser les couleurs
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = 0; j < b; j++) {
+                couleursParSommet[i][j] = 0;
+            }
+        }
+
+        // Pré-calculer toutes les distances
+        precalculerDistances(nbSommets);
+
+        int maxCouleur = 0;
+        
+        // Pour chaque sommet
+        for (int sommet = 0; sommet < nbSommets; sommet++) {
+            // Pour chaque position de couleur dans l'ensemble du sommet
+            for (int pos = 0; pos < b; pos++) {
+                int couleur = 1;
+                boolean couleurTrouvee = false;
+            
+                while (!couleurTrouvee) {
+                    // Vérifie si la couleur est déjà utilisée dans les autres positions de ce sommet
+                    boolean dejaUtilisee = false;
+                    for (int k = 0; k < pos; k++) {
+                        if (couleursParSommet[sommet][k] == couleur) {
+                            dejaUtilisee = true;
+                            break;
+                        }
+                    }
+            
+                    if (dejaUtilisee) {
+                        couleur++;
+                        continue;
+                    }
+            
+                    // Assigner temporairement
+                    couleursParSommet[sommet][pos] = couleur;
+            
+                    if (ensembleCouleurConvient(sommet, b, nbSommets)) {
+                        couleurTrouvee = true;
+                        maxCouleur = Math.max(maxCouleur, couleur);
+                    } else {
+                        couleur++;
+                        // Déassigner la couleur qui ne convient pas
+                        couleursParSommet[sommet][pos] = 0;
+                    }
+                }
+            }
+        }
+        
+        return maxCouleur;
+    }
+
+    public int dsaturParTons(int nbSommets, int b) {
+        // Initialisation
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = 0; j < b; j++) {
+                couleursParSommet[i][j] = 0;
+            }
+        }
+    
+        precalculerDistances(nbSommets);
+        boolean[] estColore = new boolean[nbSommets];
+        int[] degreSaturation = new int[nbSommets];
+        int[] degre = new int[nbSommets];
+    
+        // Calcul des degrés (nombre de voisins directs)
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = 0; j < nbSommets; j++) {
+                if (matriceAdjacence[i][j] == 1) {
+                    degre[i]++;
+                }
+            }
+        }
+    
+        int nbSommetsColores = 0;
+        int maxCouleur = 0;
+    
+        while (nbSommetsColores < nbSommets) {
+            int maxDSAT = -1, maxDegre = -1, sommetChoisi = -1;
+    
+            // Choisir le sommet avec la plus haute saturation ou plus grand degré
+            for (int i = 0; i < nbSommets; i++) {
+                if (!estColore[i]) {
+                    if (degreSaturation[i] > maxDSAT || 
+                        (degreSaturation[i] == maxDSAT && degre[i] > maxDegre)) {
+                        maxDSAT = degreSaturation[i];
+                        maxDegre = degre[i];
+                        sommetChoisi = i;
+                    }
+                }
+            }
+    
+            // Colorer le sommet choisi avec b couleurs différentes
+            for (int pos = 0; pos < b; pos++) {
+                int couleur = 1;
+                boolean couleurTrouvee = false;
+        
+                while (!couleurTrouvee) {
+                    // Vérifier que cette couleur n'est pas déjà utilisée dans ce sommet
+                    boolean dejaUtilisee = false;
+                    for (int k = 0; k < pos; k++) {
+                        if (couleursParSommet[sommetChoisi][k] == couleur) {
+                            dejaUtilisee = true;
+                            break;
+                        }
+                    }
+        
+                    if (!dejaUtilisee) {
+                        // Assigner temporairement la couleur
+                        couleursParSommet[sommetChoisi][pos] = couleur;
+        
+                        if (ensembleCouleurConvient(sommetChoisi, b, nbSommets)) {
+                            couleurTrouvee = true;
+                            maxCouleur = Math.max(maxCouleur, couleur);
+                        } else {
+                            // Déassigner la couleur qui ne convient pas
+                            couleursParSommet[sommetChoisi][pos] = 0;
+                        }
+                    }
+        
+                    if (!couleurTrouvee) {
+                        couleur++;
+                    }
+                }
+            }
+    
+            estColore[sommetChoisi] = true;
+            nbSommetsColores++;
+    
+            // Mise à jour des degrés de saturation
+            for (int i = 0; i < nbSommets; i++) {
+                if (!estColore[i]) {
+                    degreSaturation[i] = calculerDegreSaturation(i, b, nbSommets, estColore);
+                }
+            }
+        }
+    
+        return maxCouleur;
+    }
+
+    private int calculerDegreSaturation(int sommet, int b, int nbSommets, boolean[] estColore) {
+        Set<Integer> couleursVoisines = new HashSet<>();
+        for (int i = 0; i < nbSommets; i++) {
+            if (estColore[i] && distances[sommet][i] < b && i != sommet) {
+                for (int j = 0; j < b; j++) {
+                    int couleur = couleursParSommet[i][j];
+                    if (couleur != 0) {
+                        couleursVoisines.add(couleur);
+                    }
+                }
+            }
+        }
+        return couleursVoisines.size();
+    }
+
+    public void dessinerGrapheAvecAretes(int nbSommets, int b, int tailleImage, String nomFichierImage) {
+        int rayon = tailleImage / 3;
+        int centreX = tailleImage / 2;
+        int centreY = tailleImage / 2;
+        int rayonSommet = 15;
+        int decalage = 25;
+    
+        Point[] positions = new Point[nbSommets];
+        for (int i = 0; i < nbSommets; i++) {
+            double angle = 2 * Math.PI * i / nbSommets;
+            int x = (int) (centreX + rayon * Math.cos(angle));
+            int y = (int) (centreY + rayon * Math.sin(angle));
+            positions[i] = new Point(x, y);
+        }
+    
+        BufferedImage image = new BufferedImage(tailleImage, tailleImage, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setColor(Color.WHITE);
+        g2d.fillRect(0, 0, tailleImage, tailleImage);
+    
+        // Dessiner les arêtes
+        g2d.setColor(Color.LIGHT_GRAY);
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = i + 1; j < nbSommets; j++) {
+                if (matriceAdjacence[i][j] == 1) {
+                    Point pi = positions[i];
+                    Point pj = positions[j];
+                    g2d.drawLine(pi.x, pi.y, pj.x, pj.y);
+                }
+            }
+        }
+    
+        // Dessiner les sommets avec les couleurs et leurs numéros
+        g2d.setFont(new Font("Arial", Font.BOLD, 12));
+        for (int i = 0; i < nbSommets; i++) {
+            Point p = positions[i];
+            for (int j = 0; j < b; j++) {
+                int couleur = couleursParSommet[i][j];
+                int xCircle = p.x - rayonSommet + (j - b / 2) * decalage;
+                int yCircle = p.y - rayonSommet;
+    
+                // Couleur RGB pseudo-aléatoire
+                Color c = new Color((couleur * 70) % 256, (couleur * 130) % 256, (couleur * 200) % 256);
+                g2d.setColor(c);
+                g2d.fillOval(xCircle, yCircle, 2 * rayonSommet, 2 * rayonSommet);
+    
+                // Bord noir
+                g2d.setColor(Color.BLACK);
+                g2d.drawOval(xCircle, yCircle, 2 * rayonSommet, 2 * rayonSommet);
+    
+                // Texte au centre du cercle
+                String label = String.valueOf(couleur);
+                FontMetrics fm = g2d.getFontMetrics();
+                int labelWidth = fm.stringWidth(label);
+                int labelHeight = fm.getAscent();
+                g2d.drawString(label, xCircle + rayonSommet - labelWidth / 2, yCircle + rayonSommet + labelHeight / 2 - 2);
+            }
+        }
+    
+        g2d.dispose();
+    
+        try {
+            ImageIO.write(image, "png", new File(nomFichierImage));
+            System.out.println("Image enregistrée sous : " + new File(nomFichierImage).getAbsolutePath());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    
+        JFrame frame = new JFrame("Graphe avec arêtes et couleurs");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(tailleImage, tailleImage);
+        frame.add(new JLabel(new ImageIcon(image)));
+        frame.setVisible(true);
+    }
+    
+    public void dessinerGrapheCirculant(int n, int t, int tailleImage, String nomFichierImage) {
+        int rayon = tailleImage / 3;
+        int centreX = tailleImage / 2;
+        int centreY = tailleImage / 2;
+        int rayonSommet = 15;
+    
+        Point[] positions = new Point[n];
+        for (int i = 0; i < n; i++) {
+            double angle = 2 * Math.PI * i / n;
+            int x = (int) (centreX + rayon * Math.cos(angle));
+            int y = (int) (centreY + rayon * Math.sin(angle));
+            positions[i] = new Point(x, y);
+        }
+    
+        BufferedImage image = new BufferedImage(tailleImage, tailleImage, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setColor(Color.WHITE);
+        g2d.fillRect(0, 0, tailleImage, tailleImage);
+    
+        // Dessiner les arêtes
+        g2d.setColor(Color.LIGHT_GRAY);
+        for (int i = 0; i < n; i++) {
+            // Arêtes du cycle
+            Point pi = positions[i];
+            Point pj = positions[(i + 1) % n];
+            g2d.drawLine(pi.x, pi.y, pj.x, pj.y);
+    
+            pj = positions[(i - 1 + n) % n];
+            g2d.drawLine(pi.x, pi.y, pj.x, pj.y);
+    
+            // Arêtes à distance t
+            pj = positions[(i + t) % n];
+            g2d.drawLine(pi.x, pi.y, pj.x, pj.y);
+    
+            pj = positions[(i - t + n) % n];
+            g2d.drawLine(pi.x, pi.y, pj.x, pj.y);
+        }
+    
+        // Dessiner les sommets
+        g2d.setColor(Color.BLUE);
+        g2d.setFont(new Font("Arial", Font.BOLD, 12));
+        for (int i = 0; i < n; i++) {
+            Point p = positions[i];
+            g2d.fillOval(p.x - rayonSommet, p.y - rayonSommet, 2 * rayonSommet, 2 * rayonSommet);
+    
+            g2d.setColor(Color.WHITE);
+            String label = String.valueOf(i);
+            FontMetrics fm = g2d.getFontMetrics();
+            int labelWidth = fm.stringWidth(label);
+            int labelHeight = fm.getAscent();
+            g2d.drawString(label, p.x - labelWidth / 2, p.y + labelHeight / 2);
+            
+            g2d.setColor(Color.BLACK);
+            g2d.drawOval(p.x - rayonSommet, p.y - rayonSommet, 2 * rayonSommet, 2 * rayonSommet);
+        }
+    
+        g2d.dispose();
+    
+        try {
+            ImageIO.write(image, "png", new File(nomFichierImage));
+            System.out.println("Image enregistrée sous : " + new File(nomFichierImage).getAbsolutePath());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    
+        JFrame frame = new JFrame("Graphe Circulant");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(tailleImage, tailleImage);
+        frame.add(new JLabel(new ImageIcon(image)));
+        frame.setVisible(true);
+    }
+    
+    public static void main(String[] args) {
+        TestGraph graphe = new TestGraph();
+        int nbSommets = 20;
+        int t = 5; // Paramètre pour le graphe circulant
+        
+        // Créer un graphe circulant C_n(1,t)
+        graphe.genererGrapheCirculant(nbSommets, t);
+        
+        int b = 3; // Nombre de couleurs par sommet
+        
+        // Coloration avec l'algorithme simple
+        int maxCouleur = graphe.colorationParTons(nbSommets, b);
+        System.out.println("Nombre minimum de couleurs nécessaires : " + maxCouleur);
+        
+        // Dessiner les graphes
+        graphe.dessinerGrapheAvecAretes(nbSommets, b, 800, "graphe.png");
+        graphe.dessinerGrapheCirculant(nbSommets, t, 800, "graphe_circulant.png");
+        
+        // Commenté pour l'instant, décommentez pour tester DSatur
+        /*
+        TestGraph graphe2 = new TestGraph();
+        graphe2.genererGrapheCirculant(nbSommets, t);
+        int maxCouleurDSatur = graphe2.dsaturParTons(nbSommets, b);
+        System.out.println("Nombre minimum de couleurs nécessaires (DSatur) : " + maxCouleurDSatur);
+        graphe2.dessinerGrapheAvecAretes(nbSommets, b, 800, "graphe_dsatur.png");
+        */
+    }
+}
