@@ -7,7 +7,7 @@ import javax.swing.*;
 import javax.imageio.ImageIO;
 
 public class TestGraph {
-    private static final int MAX_SOMMETS = 100;
+    private static final int MAX_SOMMETS = 1000;
     private static final int MAX_COULEURS = 100;
     private int[][] matriceAdjacence = new int[MAX_SOMMETS][MAX_SOMMETS];
     private int[][] couleursParSommet = new int[MAX_SOMMETS][MAX_COULEURS];
@@ -545,7 +545,299 @@ public class TestGraph {
         frame.add(new JLabel(new ImageIcon(image)));
         frame.setVisible(true);
     }
+   /**
+ * Version optimisée de l'algorithme DSatur pour la coloration par tons
+ * Améliorations principales:
+ * 1. Sélection initiale plus intelligente du premier sommet
+ * 2. Calcul du degré de saturation optimisé pour les contraintes de distance
+ * 3. Méthode de sélection des couleurs plus efficace 
+ * 4. Post-optimisation pour réduire le nombre de couleurs
+ * @param nbSommets Nombre de sommets
+ * @param b Nombre de couleurs par sommet
+ * @return Le nombre maximum de couleurs utilisées
+ */
+public int dsaturParTonsOptimise(int nbSommets, int b) {
+    // Initialisation
+    for (int i = 0; i < nbSommets; i++) {
+        for (int j = 0; j < b; j++) {
+            couleursParSommet[i][j] = 0;
+        }
+    }
+
+    // Pré-calcul des distances entre sommets
+    precalculerDistances(nbSommets);
     
+    boolean[] estColore = new boolean[nbSommets];
+    int[] degreSaturation = new int[nbSommets];
+    int[] degre = new int[nbSommets];
+    
+    // Structure pour suivre les couleurs les plus utilisées
+    int[] frequenceCouleurs = new int[MAX_COULEURS+1];
+
+    // Calcul initial des degrés
+    for (int i = 0; i < nbSommets; i++) {
+        for (int j = 0; j < nbSommets; j++) {
+            if (i != j && distances[i][j] <= b) {
+                // Un poids plus élevé pour les sommets plus proches
+                degre[i] += b - Math.min(b-1, distances[i][j]) + 1;
+            }
+        }
+    }
+
+    int nbSommetsColores = 0;
+    int maxCouleur = 0;
+    
+    // Sélection du premier sommet - choisir celui avec le plus de contraintes
+    int premierSommet = 0;
+    int maxDegre = -1;
+    for (int i = 0; i < nbSommets; i++) {
+        if (degre[i] > maxDegre) {
+            maxDegre = degre[i];
+            premierSommet = i;
+        }
+    }
+    
+    // Colorer le premier sommet avec les premières couleurs
+    for (int pos = 0; pos < b; pos++) {
+        couleursParSommet[premierSommet][pos] = pos + 1;
+        frequenceCouleurs[pos + 1]++;
+        maxCouleur = Math.max(maxCouleur, pos + 1);
+    }
+    estColore[premierSommet] = true;
+    nbSommetsColores++;
+    
+    // Mise à jour initiale des degrés de saturation
+    for (int i = 0; i < nbSommets; i++) {
+        if (!estColore[i]) {
+            degreSaturation[i] = calculerDegreSaturationOptimise(i, b, nbSommets, estColore);
+        }
+    }
+
+    // Boucle principale de l'algorithme DSatur
+    while (nbSommetsColores < nbSommets) {
+        // Trouver le sommet non coloré avec le plus grand degré de saturation
+        int maxDSAT = -1;
+        int maxDegreActuel = -1;
+        int sommetChoisi = -1;
+
+        for (int i = 0; i < nbSommets; i++) {
+            if (!estColore[i]) {
+                if (degreSaturation[i] > maxDSAT || 
+                    (degreSaturation[i] == maxDSAT && degre[i] > maxDegreActuel)) {
+                    maxDSAT = degreSaturation[i];
+                    maxDegreActuel = degre[i];
+                    sommetChoisi = i;
+                }
+            }
+        }
+
+        // Colorer le sommet choisi avec le meilleur ensemble de couleurs
+        colorerSommetOptimal(sommetChoisi, b, nbSommets, frequenceCouleurs);
+        
+        // Mettre à jour la couleur maximale utilisée
+        for (int pos = 0; pos < b; pos++) {
+            int couleur = couleursParSommet[sommetChoisi][pos];
+            frequenceCouleurs[couleur]++;
+            maxCouleur = Math.max(maxCouleur, couleur);
+        }
+
+        estColore[sommetChoisi] = true;
+        nbSommetsColores++;
+
+        // Mise à jour des degrés de saturation
+        for (int i = 0; i < nbSommets; i++) {
+            if (!estColore[i]) {
+                degreSaturation[i] = calculerDegreSaturationOptimise(i, b, nbSommets, estColore);
+            }
+        }
+    }
+
+    // Post-optimisation : essayer de réduire les couleurs
+    if (maxCouleur > b) {
+        postOptimisation(nbSommets, b, maxCouleur, frequenceCouleurs);
+        
+        // Recalculer maxCouleur après optimisation
+        maxCouleur = 0;
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = 0; j < b; j++) {
+                maxCouleur = Math.max(maxCouleur, couleursParSommet[i][j]);
+            }
+        }
+    }
+
+    return maxCouleur;
+}
+
+/**
+ * Calcul optimisé du degré de saturation pour DSatur 
+ * avec prise en compte des distances et des contraintes de tons
+ */
+private int calculerDegreSaturationOptimise(int sommet, int b, int nbSommets, boolean[] estColore) {
+    // Utiliser un tableau au lieu d'un HashSet pour les performances
+    boolean[] couleursAdjacentes = new boolean[MAX_COULEURS+1];
+    int nbCouleursAdjacentes = 0;
+    int contraintesTotales = 0;
+    
+    for (int i = 0; i < nbSommets; i++) {
+        if (i != sommet && estColore[i]) {
+            int distance = distances[sommet][i];
+            
+            if (distance != Integer.MAX_VALUE) {
+                // Calculer les contraintes en fonction de la distance
+                int contraintes = 0;
+                
+                if (distance < b) {
+                    // La contrainte est plus forte quand la distance est plus petite
+                    contraintes = b - distance;
+                    
+                    // Ajouter les couleurs à l'ensemble des couleurs adjacentes
+                    for (int j = 0; j < b; j++) {
+                        int couleur = couleursParSommet[i][j];
+                        if (couleur > 0 && !couleursAdjacentes[couleur]) {
+                            couleursAdjacentes[couleur] = true;
+                            nbCouleursAdjacentes++;
+                        }
+                    }
+                }
+                
+                contraintesTotales += contraintes;
+            }
+        }
+    }
+    
+    // Le score DSatur est une combinaison du nombre de couleurs distinctes
+    // adjacentes et du niveau total de contraintes
+    return nbCouleursAdjacentes * 10 + contraintesTotales;
+}
+
+/**
+ * Colore un sommet avec l'ensemble optimal de couleurs
+ */
+private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] frequenceCouleurs) {
+    // Tableau pour suivre les couleurs interdites (à cause des contraintes de distance)
+    boolean[] couleurInterdite = new boolean[MAX_COULEURS+1];
+    int[] meilleuresCouleurs = new int[b];
+    
+    // Identifier les couleurs interdites
+    for (int autreSommet = 0; autreSommet < nbSommets; autreSommet++) {
+        if (autreSommet != sommet && couleursParSommet[autreSommet][0] > 0) { // Si coloré
+            int distance = distances[sommet][autreSommet];
+            if (distance < b) {
+                int nbCouleursInterdites = b - distance;
+                
+                // Marquer les couleurs les plus fréquemment utilisées par ce sommet
+                int[] couleursAdjacentes = new int[b];
+                for (int i = 0; i < b; i++) {
+                    couleursAdjacentes[i] = couleursParSommet[autreSommet][i];
+                }
+                
+                // Trier par fréquence
+                for (int i = 0; i < nbCouleursInterdites; i++) {
+                    int maxFreq = -1;
+                    int idxMaxFreq = -1;
+                    
+                    for (int j = 0; j < b; j++) {
+                        if (couleursAdjacentes[j] > 0 && frequenceCouleurs[couleursAdjacentes[j]] > maxFreq) {
+                            maxFreq = frequenceCouleurs[couleursAdjacentes[j]];
+                            idxMaxFreq = j;
+                        }
+                    }
+                    
+                    if (idxMaxFreq != -1) {
+                        couleurInterdite[couleursAdjacentes[idxMaxFreq]] = true;
+                        couleursAdjacentes[idxMaxFreq] = 0; // Marquer comme traité
+                    }
+                }
+            }
+        }
+    }
+    
+    // Colorer le sommet en privilégiant les couleurs les plus fréquentes
+    // qui ne sont pas interdites
+    for (int pos = 0; pos < b; pos++) {
+        // D'abord vérifier que la couleur n'est pas déjà utilisée dans ce sommet
+        boolean[] dejaUtilise = new boolean[MAX_COULEURS+1];
+        for (int i = 0; i < pos; i++) {
+            dejaUtilise[meilleuresCouleurs[i]] = true;
+        }
+        
+        // Trouver la meilleure couleur disponible
+        int meilleureCouleur = 0;
+        int meilleureFrequence = -1;
+        
+        for (int c = 1; c <= MAX_COULEURS; c++) {
+            if (!couleurInterdite[c] && !dejaUtilise[c]) {
+                if (frequenceCouleurs[c] > meilleureFrequence) {
+                    meilleureFrequence = frequenceCouleurs[c];
+                    meilleureCouleur = c;
+                }
+            }
+        }
+        
+        // Si aucune couleur existante ne convient, utiliser une nouvelle
+        if (meilleureCouleur == 0) {
+            // Trouver la plus petite nouvelle couleur
+            for (int c = 1; c <= MAX_COULEURS; c++) {
+                if (!dejaUtilise[c] && !couleurInterdite[c]) {
+                    meilleureCouleur = c;
+                    break;
+                }
+            }
+        }
+        
+        meilleuresCouleurs[pos] = meilleureCouleur;
+    }
+    
+    // Appliquer les couleurs choisies
+    for (int pos = 0; pos < b; pos++) {
+        couleursParSommet[sommet][pos] = meilleuresCouleurs[pos];
+    }
+}
+
+/**
+ * Post-optimisation pour essayer de réduire le nombre de couleurs utilisées
+ */
+private void postOptimisation(int nbSommets, int b, int maxCouleurActuelle, int[] frequenceCouleurs) {
+    boolean optimisationPossible = true;
+    int iterations = 0;
+    final int MAX_ITERATIONS = 5; // Limite pour éviter une boucle trop longue
+    
+    while (optimisationPossible && iterations < MAX_ITERATIONS) {
+        optimisationPossible = false;
+        iterations++;
+        
+        // Essayer de réaffecter les couleurs les moins fréquentes
+        for (int couleur = maxCouleurActuelle; couleur > 0; couleur--) {
+            if (frequenceCouleurs[couleur] <= 2) { // Couleurs peu utilisées
+                // Essayer de remplacer cette couleur
+                for (int sommet = 0; sommet < nbSommets; sommet++) {
+                    for (int pos = 0; pos < b; pos++) {
+                        if (couleursParSommet[sommet][pos] == couleur) {
+                            // Sauvegarder la couleur actuelle
+                            int ancienneCouleur = couleursParSommet[sommet][pos];
+                            
+                            // Trouver une meilleure couleur alternative
+                            for (int nouvelleCouleur = 1; nouvelleCouleur < couleur; nouvelleCouleur++) {
+                                couleursParSommet[sommet][pos] = nouvelleCouleur;
+                                
+                                if (ensembleCouleurConvient(sommet, b, nbSommets)) {
+                                    // Changement réussi
+                                    frequenceCouleurs[ancienneCouleur]--;
+                                    frequenceCouleurs[nouvelleCouleur]++;
+                                    optimisationPossible = true;
+                                    break;
+                                } else {
+                                    // Restaurer l'ancienne couleur
+                                    couleursParSommet[sommet][pos] = ancienneCouleur;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
     public static void main(String[] args) {
         TestGraph graphe = new TestGraph();
         int nbSommets = 20;
