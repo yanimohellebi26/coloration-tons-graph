@@ -1,0 +1,20 @@
+# Compilation Java / Maven
+target/
+*.class
+*.jar
+hs_err_pid*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Système
+.DS_Store
+*~
+
+# Secrets
+.env
