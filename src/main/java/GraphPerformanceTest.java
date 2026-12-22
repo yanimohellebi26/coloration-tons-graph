@@ -2,6 +2,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 
 public class GraphPerformanceTest {
@@ -39,14 +40,20 @@ public class GraphPerformanceTest {
         
         public String toCsv() {
             String graphType = isCirculant ? "Circulant" : "Normal";
-            return String.format("%d,%d,%d,%s,%d,%d,%d,%d,%.2f",
+            return String.format(Locale.ROOT, "%d,%d,%d,%s,%d,%d,%d,%d,%.2f",
                 nbSommets, b, t, graphType, couleursGlouton, tempsGlouton, couleursDSatur, tempsDSatur,
                 100.0 * (couleursGlouton - couleursDSatur) / couleursGlouton);
         }
     }
     
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
+        try (Scanner scanner = new Scanner(System.in)) {
+            lancer(scanner);
+        }
+    }
+
+    /** Le scanner appartient à l'appelant : le menu principal continue de lire l'entrée ensuite. */
+    static void lancer(Scanner scanner) {
         List<TestResult> results = new ArrayList<>();
         
         System.out.println("=== TEST DE PERFORMANCE DES GRAPHES ===");
@@ -122,7 +129,6 @@ public class GraphPerformanceTest {
         }
         
         System.out.println("\nTests terminés. Résultats sauvegardés dans " + csvFilename);
-        scanner.close();
     }
     
     private static TestResult runTest(int nbSommets, int b, int parametreT, boolean isCirculant) {
@@ -139,14 +145,8 @@ public class GraphPerformanceTest {
         int couleursGlouton = grapheGlouton.colorationParTons(nbSommets, b);
         long tempsGlouton = System.currentTimeMillis() - startTime;
         
-        // Test de l'algorithme DSatur
-        TestGraph grapheDSatur = new TestGraph();
-        
-        if (isCirculant) {
-            grapheDSatur.genererGrapheCirculant(nbSommets, parametreT);
-        } else {
-            grapheDSatur.genererGraphe(nbSommets, parametreT);
-        }
+        // Test de l'algorithme DSatur, sur le même graphe
+        TestGraph grapheDSatur = grapheGlouton.copie();
         
         startTime = System.currentTimeMillis();
         int couleursDSatur = grapheDSatur.dsaturParTons(nbSommets, b);

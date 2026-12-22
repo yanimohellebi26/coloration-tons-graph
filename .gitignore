@@ -18,3 +18,7 @@ hs_err_pid*.log
 
 # Secrets
 .env
+
+# Sorties du menu interactif
+/*.csv
+/*.png

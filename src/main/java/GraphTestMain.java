@@ -18,7 +18,7 @@ public class GraphTestMain {
             switch (choix) {
                 case 1:
                     System.out.println("\nLancement des tests de performance...");
-                    GraphPerformanceTest.main(args);
+                    GraphPerformanceTest.lancer(scanner);
                     break;
                     
                 case 2:
@@ -112,7 +112,7 @@ public class GraphTestMain {
         if (choixAlgo == 4) {
             // Si on compare tous les algos, on préserve le graphe original
             grapheOriginal = graphe;
-            graphe = cloneGraphe(grapheOriginal, nbSommets, typeGraphe);
+            graphe = grapheOriginal.copie();
         }
         
         // Algorithme glouton
@@ -122,7 +122,7 @@ public class GraphTestMain {
             couleursGlouton = graphe.colorationParTons(nbSommets, b);
             tempsGlouton = System.currentTimeMillis() - debut;
             
-            System.out.println("Résultat: " + couleursGlouton + " couleurs nécessaires");
+            System.out.println("Résultat: " + couleursGlouton + " couleurs utilisées");
             System.out.println("Temps d'exécution: " + tempsGlouton + " ms");
             
             // Visualiser le résultat
@@ -137,7 +137,7 @@ public class GraphTestMain {
             // Si on compare les algos, on refait un graphe identique
             TestGraph grapheDSatur = graphe;
             if (choixAlgo == 4) {
-                grapheDSatur = cloneGraphe(grapheOriginal, nbSommets, typeGraphe);
+                grapheDSatur = grapheOriginal.copie();
             }
             
             System.out.println("\nColoration avec l'algorithme DSatur standard...");
@@ -145,7 +145,7 @@ public class GraphTestMain {
             couleursDSatur = grapheDSatur.dsaturParTons(nbSommets, b);
             tempsDSatur = System.currentTimeMillis() - debut;
             
-            System.out.println("Résultat: " + couleursDSatur + " couleurs nécessaires");
+            System.out.println("Résultat: " + couleursDSatur + " couleurs utilisées");
             System.out.println("Temps d'exécution: " + tempsDSatur + " ms");
             
             // Visualiser le résultat
@@ -160,7 +160,7 @@ public class GraphTestMain {
             // Si on compare les algos, on refait un graphe identique
             TestGraph grapheDSaturOpt = graphe;
             if (choixAlgo == 4) {
-                grapheDSaturOpt = cloneGraphe(grapheOriginal, nbSommets, typeGraphe);
+                grapheDSaturOpt = grapheOriginal.copie();
             }
             
             System.out.println("\nColoration avec l'algorithme DSatur optimisé...");
@@ -168,7 +168,7 @@ public class GraphTestMain {
             couleursDSaturOpt = grapheDSaturOpt.dsaturParTonsOptimise(nbSommets, b);
             tempsDSaturOpt = System.currentTimeMillis() - debut;
             
-            System.out.println("Résultat: " + couleursDSaturOpt + " couleurs nécessaires");
+            System.out.println("Résultat: " + couleursDSaturOpt + " couleurs utilisées");
             System.out.println("Temps d'exécution: " + tempsDSaturOpt + " ms");
             
             // Visualiser le résultat
@@ -211,29 +211,5 @@ public class GraphTestMain {
                 System.out.printf("DSatur optimisé améliore la coloration de %.2f%% par rapport au glouton\n", amelioration);
             }
         }
-    }
-    
-    /**
-     * Clone un graphe pour permettre des tests comparatifs équitables.
-     * Note: Pour un graphe aléatoire, cette méthode crée un nouveau graphe qui ne sera
-     * pas identique à l'original.
-     */
-    private static TestGraph cloneGraphe(TestGraph original, int nbSommets, int typeGraphe) {
-        TestGraph clone = new TestGraph();
-        
-        // Cas spécial pour les graphes circulants, où on peut recréer exactement le même
-        if (typeGraphe == 2) {
-            // On devrait récupérer le paramètre t, mais on ne peut pas facilement
-            // Par défaut, utilisons t=3 ou un t proportionnel au nombre de sommets
-            int t = Math.min(3, nbSommets/4);
-            if (t < 1) t = 1;
-            clone.genererGrapheCirculant(nbSommets, t);
-        } else {
-            // Pour les graphes aléatoires, on utilise 50% comme probabilité par défaut
-            // Ce ne sera pas identique à l'original
-            clone.genererGraphe(nbSommets, 50);
-        }
-        
-        return clone;
     }
 }
