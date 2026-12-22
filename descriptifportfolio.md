@@ -1,23 +1,23 @@
-# Graph Colouring — Greedy vs DSatur
+# Graph Tone Colouring — Greedy vs DSatur
 
 ## Tagline
-Java study comparing Greedy and DSatur graph colouring algorithms with performance benchmarks.
+Java study adapting Greedy and DSatur to graph tone colouring, with reproducible, checked benchmarks.
 
 ## Description
-An empirical comparison of two graph colouring algorithms — Greedy sequential and DSatur (saturation degree) — across different graph types and sizes. Includes circulant graph generation with known chromatic numbers for validation, CSV-exported benchmarks, and an interactive CLI for testing specific configurations.
+An empirical comparison of Greedy and DSatur (saturation degree) adapted to tone colouring, where each vertex gets b colours and closer vertices may share fewer of them. Runs on random and circulant graphs, checks every colouring with an independent validator, exports CSV benchmarks, and offers an interactive CLI.
 
 ## Motivation
 University algorithms course project providing hands-on understanding of graph colouring heuristics and their performance characteristics on different graph topologies.
 
 ## Tech Stack
-- **Language**: Java
+- **Language**: Java 17, Maven, JUnit 5
 - **Algorithms**: Greedy Colouring, DSatur (Saturation Degree)
 - **Output**: CSV benchmarks, PNG visualizations
 
 ## Key Features
 - Greedy sequential colouring implementation
-- DSatur (saturation degree) colouring with provably better results
-- Circulant graph generation with known chromatic numbers for validation
+- DSatur (saturation degree) colouring, fewer colours than greedy on average on random graphs
+- Circulant and seeded random graph generation, independent validity checker
 - Performance benchmarking across graph sizes with CSV export
 - Interactive CLI menu for testing specific configurations
 

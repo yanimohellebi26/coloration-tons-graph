@@ -1,21 +1,17 @@
-# Graph Colouring Algorithms — Performance Comparison
+# Graph Tone Colouring — Greedy vs DSATUR
 
 ## Description
 
-A Java study of graph colouring algorithms, comparing a classic greedy approach with DSatur (a smarter algorithm that colours vertices in order of their saturation degree). The project measures performance across different graph types and sizes to understand when each strategy is preferable.
-
-## What it brings
-
-Graph colouring is a foundational combinatorial optimisation problem with applications in scheduling, register allocation, and network design. This project provides a hands-on, empirical comparison that goes beyond textbook theory, with visualisations and benchmarks that make the trade-offs immediately visible.
+A Java study of graph *tone colouring*, a variant where every vertex gets *b* colours and two vertices at distance *d* must share fewer than *d* of them. It adapts the greedy algorithm and DSATUR to this constraint and compares them on random and circulant graphs. Two-person university project.
 
 ## How it works
 
-Graphs are generated programmatically (including circulant graphs with known chromatic numbers), then coloured by both algorithms. DSatur selects the next vertex to colour based on how many distinct colours its neighbours already use, which typically reduces the total number of colours needed. Performance results are exported to CSV and visualised as annotated graph images.
+Graphs are generated from fixed seeds, pairwise distances come from one BFS per vertex, and all algorithms run on the same instances. An independent checker validates every colouring. Results are exported to CSV, and coloured graphs can be drawn to PNG.
 
-## Status
+## Results
 
-✅ Complete — benchmarks run, results exported, full report available.
+On random graphs G(n, 50%), DSATUR uses fewer colours than greedy on average at every size tested. On circulant graphs neither one dominates. See the README for figures, and for why they replace those of the original report.
 
 ## Tech Stack
 
-`Java` · Graph Theory · `DSatur` · Greedy Algorithms · CSV Benchmarking
+`Java 17` · `Maven` · `JUnit 5` · `GitHub Actions`
