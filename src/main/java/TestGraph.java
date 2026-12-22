@@ -1,4 +1,5 @@
 import java.util.*;
+import java.util.List;
 import java.util.Queue;
 import java.io.File;
 import java.awt.*;
@@ -23,7 +24,11 @@ public class TestGraph {
  * - La seule différence est que nous avons utilisé des noms de variables plus explicites
  */
     public void genererGraphe(int nbSommets, int probabiliteArete) {
-        Random aleatoire = new Random();
+        genererGraphe(nbSommets, probabiliteArete, new Random());
+    }
+
+    /** Même génération, avec un générateur fourni : une graine fixe rend le graphe reproductible. */
+    public void genererGraphe(int nbSommets, int probabiliteArete, Random aleatoire) {
         for (int i = 0; i < nbSommets; i++) {
             for (int j = i + 1; j < nbSommets; j++) {
                 if (aleatoire.nextInt(100) < probabiliteArete) {
@@ -64,6 +69,57 @@ public class TestGraph {
         }
     }
 
+    /** Copie le graphe (sans sa coloration), pour comparer les algorithmes sur la même instance. */
+    public TestGraph copie() {
+        TestGraph copie = new TestGraph();
+        for (int i = 0; i < MAX_SOMMETS; i++) {
+            copie.matriceAdjacence[i] = matriceAdjacence[i].clone();
+        }
+        return copie;
+    }
+
+    public void ajouterArete(int i, int j) {
+        matriceAdjacence[i][j] = 1;
+        matriceAdjacence[j][i] = 1;
+    }
+
+    public boolean sontAdjacents(int i, int j) {
+        return matriceAdjacence[i][j] == 1;
+    }
+
+    /** Couleurs attribuées à un sommet par le dernier algorithme lancé. */
+    public int[] couleursDe(int sommet, int b) {
+        return Arrays.copyOf(couleursParSommet[sommet], b);
+    }
+
+    /**
+     * Vérifie la définition complète d'une coloration par tons, sans réutiliser le code des
+     * algorithmes : b couleurs distinctes par sommet, et moins de d(x,y) couleurs communes
+     * pour toute paire de sommets reliés par un chemin.
+     */
+    public boolean estColorationValide(int nbSommets, int b) {
+        List<Set<Integer>> tons = new ArrayList<>();
+        for (int i = 0; i < nbSommets; i++) {
+            Set<Integer> ton = new HashSet<>();
+            for (int couleur : couleursDe(i, b)) {
+                if (couleur < 1 || !ton.add(couleur)) {
+                    return false;
+                }
+            }
+            tons.add(ton);
+        }
+        for (int i = 0; i < nbSommets; i++) {
+            for (int j = i + 1; j < nbSommets; j++) {
+                Set<Integer> communes = new HashSet<>(tons.get(i));
+                communes.retainAll(tons.get(j));
+                if (communes.size() >= calculerDistanceBFS(i, j, nbSommets)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /**
      * Calcule la distance BFS entre deux sommets
      * @param source Sommet source
@@ -94,17 +150,26 @@ public class TestGraph {
     }
 
     /**
-     * Pré-calcule toutes les distances entre les sommets
+     * Pré-calcule toutes les distances entre les sommets (un seul BFS par source)
      * @param nbSommets Nombre de sommets dans le graphe
      */
     public void precalculerDistances(int nbSommets) {
         distances = new int[nbSommets][nbSommets];
-        for (int i = 0; i < nbSommets; i++) {
-            for (int j = 0; j < nbSommets; j++) {
-                if (i == j) {
-                    distances[i][j] = 0;
-                } else {
-                    distances[i][j] = calculerDistanceBFS(i, j, nbSommets);
+        int[] file = new int[nbSommets];
+        for (int source = 0; source < nbSommets; source++) {
+            int[] d = distances[source];
+            Arrays.fill(d, Integer.MAX_VALUE);
+            d[source] = 0;
+            int tete = 0;
+            int queue = 0;
+            file[queue++] = source;
+            while (tete < queue) {
+                int courant = file[tete++];
+                for (int voisin = 0; voisin < nbSommets; voisin++) {
+                    if (matriceAdjacence[courant][voisin] == 1 && d[voisin] == Integer.MAX_VALUE) {
+                        d[voisin] = d[courant] + 1;
+                        file[queue++] = voisin;
+                    }
                 }
             }
         }
@@ -385,9 +450,10 @@ public class TestGraph {
     }
 
     private int calculerDegreSaturation(int sommet, int b, int nbSommets, boolean[] estColore) {
+        // La contrainte |ton(x) ∩ ton(y)| < d(x,y) peut être violée tant que d(x,y) <= b
         Set<Integer> couleursVoisines = new HashSet<>();
         for (int i = 0; i < nbSommets; i++) {
-            if (estColore[i] && distances[sommet][i] < b && i != sommet) {
+            if (estColore[i] && distances[sommet][i] <= b && i != sommet) {
                 for (int j = 0; j < b; j++) {
                     int couleur = couleursParSommet[i][j];
                     if (couleur != 0) {
@@ -416,6 +482,7 @@ public class TestGraph {
     
         BufferedImage image = new BufferedImage(tailleImage, tailleImage, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setColor(Color.WHITE);
         g2d.fillRect(0, 0, tailleImage, tailleImage);
     
@@ -449,7 +516,9 @@ public class TestGraph {
                 g2d.setColor(Color.BLACK);
                 g2d.drawOval(xCircle, yCircle, 2 * rayonSommet, 2 * rayonSommet);
     
-                // Texte au centre du cercle
+                // Texte au centre du cercle, en blanc sur les couleurs sombres
+                double luminance = 0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue();
+                g2d.setColor(luminance < 128 ? Color.WHITE : Color.BLACK);
                 String label = String.valueOf(couleur);
                 FontMetrics fm = g2d.getFontMetrics();
                 int labelWidth = fm.stringWidth(label);
@@ -467,13 +536,20 @@ public class TestGraph {
             e.printStackTrace();
         }
     
-        JFrame frame = new JFrame("Graphe avec arêtes et couleurs");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(tailleImage, tailleImage);
-        frame.add(new JLabel(new ImageIcon(image)));
-        frame.setVisible(true);
+        afficher("Graphe avec arêtes et couleurs", image);
     }
     
+    private static void afficher(String titre, BufferedImage image) {
+        if (GraphicsEnvironment.isHeadless()) {
+            return;
+        }
+        JFrame frame = new JFrame(titre);
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // fermer l'image ne quitte pas le menu
+        frame.add(new JLabel(new ImageIcon(image)));
+        frame.pack();
+        frame.setVisible(true);
+    }
+
     public void dessinerGrapheCirculant(int n, int t, int tailleImage, String nomFichierImage) {
         int rayon = tailleImage / 3;
         int centreX = tailleImage / 2;
@@ -490,6 +566,7 @@ public class TestGraph {
     
         BufferedImage image = new BufferedImage(tailleImage, tailleImage, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setColor(Color.WHITE);
         g2d.fillRect(0, 0, tailleImage, tailleImage);
     
@@ -539,11 +616,7 @@ public class TestGraph {
             e.printStackTrace();
         }
     
-        JFrame frame = new JFrame("Graphe Circulant");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(tailleImage, tailleImage);
-        frame.add(new JLabel(new ImageIcon(image)));
-        frame.setVisible(true);
+        afficher("Graphe Circulant", image);
     }
    /**
  * Version optimisée de l'algorithme DSatur pour la coloration par tons
@@ -572,7 +645,7 @@ public int dsaturParTonsOptimise(int nbSommets, int b) {
     int[] degre = new int[nbSommets];
     
     // Structure pour suivre les couleurs les plus utilisées
-    int[] frequenceCouleurs = new int[MAX_COULEURS+1];
+    int[] frequenceCouleurs = new int[nbSommets * b + 1];
 
     // Calcul initial des degrés
     for (int i = 0; i < nbSommets; i++) {
@@ -674,7 +747,7 @@ public int dsaturParTonsOptimise(int nbSommets, int b) {
  */
 private int calculerDegreSaturationOptimise(int sommet, int b, int nbSommets, boolean[] estColore) {
     // Utiliser un tableau au lieu d'un HashSet pour les performances
-    boolean[] couleursAdjacentes = new boolean[MAX_COULEURS+1];
+    boolean[] couleursAdjacentes = new boolean[nbSommets * b + 1];
     int nbCouleursAdjacentes = 0;
     int contraintesTotales = 0;
     
@@ -686,9 +759,9 @@ private int calculerDegreSaturationOptimise(int sommet, int b, int nbSommets, bo
                 // Calculer les contraintes en fonction de la distance
                 int contraintes = 0;
                 
-                if (distance < b) {
+                if (distance <= b) {
                     // La contrainte est plus forte quand la distance est plus petite
-                    contraintes = b - distance;
+                    contraintes = b - distance + 1;
                     
                     // Ajouter les couleurs à l'ensemble des couleurs adjacentes
                     for (int j = 0; j < b; j++) {
@@ -715,15 +788,17 @@ private int calculerDegreSaturationOptimise(int sommet, int b, int nbSommets, bo
  */
 private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] frequenceCouleurs) {
     // Tableau pour suivre les couleurs interdites (à cause des contraintes de distance)
-    boolean[] couleurInterdite = new boolean[MAX_COULEURS+1];
+    int nbCouleurs = nbSommets * b;
+    boolean[] couleurInterdite = new boolean[nbCouleurs + 1];
     int[] meilleuresCouleurs = new int[b];
     
     // Identifier les couleurs interdites
     for (int autreSommet = 0; autreSommet < nbSommets; autreSommet++) {
         if (autreSommet != sommet && couleursParSommet[autreSommet][0] > 0) { // Si coloré
             int distance = distances[sommet][autreSommet];
-            if (distance < b) {
-                int nbCouleursInterdites = b - distance;
+            if (distance <= b) {
+                // Au plus distance - 1 couleurs communes : on interdit les b - distance + 1 autres
+                int nbCouleursInterdites = b - distance + 1;
                 
                 // Marquer les couleurs les plus fréquemment utilisées par ce sommet
                 int[] couleursAdjacentes = new int[b];
@@ -756,7 +831,7 @@ private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] freque
     // qui ne sont pas interdites
     for (int pos = 0; pos < b; pos++) {
         // D'abord vérifier que la couleur n'est pas déjà utilisée dans ce sommet
-        boolean[] dejaUtilise = new boolean[MAX_COULEURS+1];
+        boolean[] dejaUtilise = new boolean[nbCouleurs + 1];
         for (int i = 0; i < pos; i++) {
             dejaUtilise[meilleuresCouleurs[i]] = true;
         }
@@ -765,7 +840,7 @@ private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] freque
         int meilleureCouleur = 0;
         int meilleureFrequence = -1;
         
-        for (int c = 1; c <= MAX_COULEURS; c++) {
+        for (int c = 1; c <= nbCouleurs; c++) {
             if (!couleurInterdite[c] && !dejaUtilise[c]) {
                 if (frequenceCouleurs[c] > meilleureFrequence) {
                     meilleureFrequence = frequenceCouleurs[c];
@@ -777,7 +852,7 @@ private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] freque
         // Si aucune couleur existante ne convient, utiliser une nouvelle
         if (meilleureCouleur == 0) {
             // Trouver la plus petite nouvelle couleur
-            for (int c = 1; c <= MAX_COULEURS; c++) {
+            for (int c = 1; c <= nbCouleurs; c++) {
                 if (!dejaUtilise[c] && !couleurInterdite[c]) {
                     meilleureCouleur = c;
                     break;
@@ -792,6 +867,15 @@ private void colorerSommetOptimal(int sommet, int b, int nbSommets, int[] freque
     for (int pos = 0; pos < b; pos++) {
         couleursParSommet[sommet][pos] = meilleuresCouleurs[pos];
     }
+}
+
+private boolean possede(int sommet, int couleur, int b) {
+    for (int i = 0; i < b; i++) {
+        if (couleursParSommet[sommet][i] == couleur) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -818,6 +902,9 @@ private void postOptimisation(int nbSommets, int b, int maxCouleurActuelle, int[
                             
                             // Trouver une meilleure couleur alternative
                             for (int nouvelleCouleur = 1; nouvelleCouleur < couleur; nouvelleCouleur++) {
+                                if (possede(sommet, nouvelleCouleur, b)) {
+                                    continue; // les b couleurs d'un sommet sont distinctes
+                                }
                                 couleursParSommet[sommet][pos] = nouvelleCouleur;
                                 
                                 if (ensembleCouleurConvient(sommet, b, nbSommets)) {
@@ -850,7 +937,7 @@ private void postOptimisation(int nbSommets, int b, int maxCouleurActuelle, int[
         
         // Coloration avec l'algorithme simple
         int maxCouleur = graphe.colorationParTons(nbSommets, b);
-        System.out.println("Nombre minimum de couleurs nécessaires : " + maxCouleur);
+        System.out.println("Couleurs utilisées par le glouton : " + maxCouleur);
         
         // Dessiner les graphes
         graphe.dessinerGrapheAvecAretes(nbSommets, b, 800, "graphe.png");
@@ -861,7 +948,7 @@ private void postOptimisation(int nbSommets, int b, int maxCouleurActuelle, int[
         TestGraph graphe2 = new TestGraph();
         graphe2.genererGrapheCirculant(nbSommets, t);
         int maxCouleurDSatur = graphe2.dsaturParTons(nbSommets, b);
-        System.out.println("Nombre minimum de couleurs nécessaires (DSatur) : " + maxCouleurDSatur);
+        System.out.println("Couleurs utilisées par DSATUR : " + maxCouleurDSatur);
         graphe2.dessinerGrapheAvecAretes(nbSommets, b, 800, "graphe_dsatur.png");
         */
     }
