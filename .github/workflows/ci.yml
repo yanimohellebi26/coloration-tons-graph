@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, portfolio-upgrade]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Compilation (javac -Xlint, avertissements refusés) et tests
+        run: mvn -B verify
+      - name: Les résultats publiés sont reproductibles
+        run: |
+          mvn -q -B exec:java -Dexec.mainClass=Benchmark -Dexec.args=target/bench
+          diff resultats/circulants.csv target/bench/circulants.csv
+          # colonnes 1 à 7 : les temps (8 à 10) dépendent de la machine
+          cut -d, -f1-7 resultats/aleatoires.csv > target/attendu.csv
+          cut -d, -f1-7 target/bench/aleatoires.csv > target/obtenu.csv
+          diff target/attendu.csv target/obtenu.csv
