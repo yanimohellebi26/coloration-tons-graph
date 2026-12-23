@@ -4,6 +4,10 @@
 
 Adaptation en Java de deux algorithmes classiques, le glouton et DSATUR, à la **coloration par tons** : chaque sommet reçoit *b* couleurs au lieu d'une, et deux sommets peuvent en partager d'autant plus qu'ils sont éloignés. Projet universitaire de L3 réalisé à deux (auteurs dans le [rapport](docs/rapport.pdf)).
 
+![La page web : le même graphe coloré par le glouton (8 couleurs) et par DSATUR (6 couleurs)](docs/page-web.webp)
+
+*La page web du dossier `web/` : on dessine un graphe, les deux algorithmes le colorent côte à côte et chaque choix est expliqué.*
+
 ![Graphe circulant C12(1,3) coloré par DSATUR avec deux couleurs par sommet](resultats/circulant_dsatur.png)
 
 *Graphe circulant C₁₂(1,3), b = 2, coloré par DSATUR avec 8 couleurs. Deux voisins n'ont aucune couleur commune ; deux sommets à distance 2 en partagent au plus une.*
@@ -38,13 +42,28 @@ mvn -q exec:java     # menu interactif : choisir un graphe, un algorithme, compa
 mvn -q compile exec:java -Dexec.mainClass=Benchmark
 ```
 
+## Page web
+
+`web/` contient une version navigateur du glouton et de DSATUR, sans dépendance ni compilation. On y dessine un graphe à la souris, au doigt ou au clavier (Entrée relie, flèches déplacent, N ajoute, Suppr efface), on choisit b de 1 à 3, puis on avance pas à pas. Chaque étape dit pourquoi ce sommet passe et quelle paire interdit chaque couleur refusée.
+
+```bash
+python3 -m http.server -d web    # puis ouvrir http://localhost:8000
+```
+
 ## Tests
 
 ```bash
-mvn test
+mvn test                                  # Java
+node --test web/test/coloration.test.mjs  # page web (Node 20 ou plus)
 ```
 
 Les 18 tests JUnit vérifient chaque coloration avec un contrôleur indépendant des algorithmes, sur des graphes circulants, aléatoires, complets et sans arête. Ils contrôlent aussi les distances et des cas dont l'optimum est connu : graphes bipartis, graphe couronne et graphe complet.
+
+Les tests de la page comparent ses couleurs à celles de Java sur 146 graphes, pour b = 1, 2 et 3, et repassent un contrôleur de validité. Les couleurs de référence viennent d'`ExportReference` ; la CI vérifie qu'elles sont à jour :
+
+```bash
+mvn -q compile exec:java -Dexec.mainClass=ExportReference
+```
 
 ## Résultats
 
@@ -87,7 +106,9 @@ src/main/java/
   GraphTestMain.java          menu interactif
   GraphPerformanceTest.java   mesures interactives, export CSV
   Benchmark.java              benchmark reproductible
+  ExportReference.java        colorations de référence pour les tests de la page web
 src/test/java/ColorationTest.java
+web/                          page web, ses tests et la police Archivo (licence OFL)
 resultats/                    CSV et image produits par Benchmark
 docs/                         rapport et images d'origine
 ```

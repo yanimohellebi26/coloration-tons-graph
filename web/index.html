@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coloration par tons : glouton et DSATUR pas à pas</title>
+<meta name="description" content="Dessinez un graphe et regardez deux algorithmes, le glouton et DSATUR, le colorer par tons côte à côte, avec la raison de chaque choix et de chaque refus.">
+<meta property="og:title" content="Coloration par tons : glouton et DSATUR pas à pas">
+<meta property="og:description" content="Dessinez un graphe, deux algorithmes le colorent côte à côte et expliquent chaque choix.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <div class="atelier">
+    <header>
+      <h1>Coloration par tons</h1>
+      <p>Chaque sommet reçoit <b id="regle-b">2 couleurs</b>. Deux sommets à distance <b>d</b> en partagent moins de <b>d</b> : aucune entre voisins, une au plus à distance 2.</p>
+    </header>
+
+    <div class="reglages">
+      <div class="champ">
+        <label for="exemple">Graphe</label>
+        <select id="exemple">
+          <option value="aleatoire">Aléatoire, à graine</option>
+          <option value="circulant">Circulant C12(1,3)</option>
+          <option value="couronne">Couronne à 12 sommets</option>
+          <option value="contre">C14(1,3), le glouton gagne</option>
+          <option value="libre" hidden>Votre dessin</option>
+        </select>
+      </div>
+      <div class="champ" id="champ-graine">
+        <label for="graine">Graine</label>
+        <input id="graine" type="number" min="0" max="9999" step="1" value="7" inputmode="numeric">
+      </div>
+      <fieldset class="champ">
+        <legend>Couleurs par sommet</legend>
+        <div class="choix">
+          <label><input type="radio" name="b" value="1"><span>1</span></label>
+          <label><input type="radio" name="b" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="b" value="3"><span>3</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="champ">
+        <legend>Outil</legend>
+        <div class="choix">
+          <label><input type="radio" name="outil" value="dessiner" checked><span>Dessiner</span></label>
+          <label><input type="radio" name="outil" value="deplacer"><span>Déplacer</span></label>
+          <label><input type="radio" name="outil" value="effacer"><span>Effacer</span></label>
+        </div>
+      </fieldset>
+      <div class="champ actions">
+        <button type="button" id="annuler" disabled>Annuler</button>
+        <button type="button" id="vider">Vider</button>
+      </div>
+      <p id="aide" class="aide"></p>
+    </div>
+
+    <div class="planches">
+      <section class="planche" data-algo="glouton" aria-labelledby="t-glouton">
+        <h2 id="t-glouton">Glouton</h2>
+        <svg class="feuille" viewBox="0 0 440 480" role="group" aria-label="Graphe coloré par le glouton, modifiable"></svg>
+        <div class="motif"></div>
+      </section>
+      <section class="planche" data-algo="dsatur" aria-labelledby="t-dsatur">
+        <h2 id="t-dsatur">DSATUR</h2>
+        <svg class="feuille" viewBox="0 0 440 480" role="group" aria-label="Graphe coloré par DSATUR, modifiable"></svg>
+        <div class="motif"></div>
+      </section>
+    </div>
+
+    <div class="presse">
+      <div class="marche">
+        <button type="button" id="debut" aria-label="Revenir au début"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v12M16 4L7 10l9 6z"/></svg></button>
+        <button type="button" id="avant" aria-label="Étape précédente"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 4L5 10l9 6z"/></svg></button>
+        <button type="button" id="lecture" class="plein">Lecture</button>
+        <button type="button" id="apres" aria-label="Étape suivante"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l9 6-9 6z"/></svg></button>
+        <button type="button" id="fin" aria-label="Aller à la fin"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 4v12M4 4l9 6-9 6z"/></svg></button>
+        <input id="etape" type="range" min="0" max="14" value="0" step="1" aria-label="Étape">
+        <output id="rang" for="etape"></output>
+      </div>
+      <div class="nuancier" data-algo="glouton"><span class="nom">Glouton</span><strong></strong><ol aria-label="Couleurs dépensées par le glouton"></ol></div>
+      <div class="nuancier" data-algo="dsatur"><span class="nom">DSATUR</span><strong></strong><ol aria-label="Couleurs dépensées par DSATUR"></ol></div>
+      <p id="verdict" role="status"></p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <section>
+      <h2>Aucun des deux ne garantit le minimum</h2>
+      <p>Le glouton et DSATUR sont des heuristiques : ils trouvent vite une coloration correcte, pas forcément la moins chère. Avec 20 graphes aléatoires de 100 sommets, une arête sur deux et deux couleurs par sommet, DSATUR dépense en moyenne 38,50 couleurs, contre 42,35 pour le glouton.</p>
+      <p>L’ordre peut s’inverser. Sur le graphe circulant C100(1,5), avec trois couleurs par sommet, le glouton s’en sort avec 16 couleurs et DSATUR en demande 19. Le même renversement tient sur 14 sommets.</p>
+      <button type="button" id="voir-contre">Charger le cas où le glouton gagne</button>
+    </section>
+    <section>
+      <h2>Comment lire une planche</h2>
+      <p>Un disque est un sommet, sa lettre donne son rang. Chaque secteur porte une couleur et son numéro. Au-delà de huit, les encres reviennent avec une trame : seul le numéro fait foi.</p>
+      <p>À chaque étape, l’algorithme choisit un sommet puis essaie les numéros dans l’ordre. Un numéro refusé l’est à cause d’une paire de sommets. Touchez une ligne de refus : le chemin entre les deux s’épaissit sur la planche.</p>
+    </section>
+    <section>
+      <h2>D’où vient cette page</h2>
+      <p>C’est la version navigateur d’un projet universitaire de L3 écrit en Java, à deux. Les algorithmes ont été portés en JavaScript, puis comparés à l’original sur 146 graphes, avec une, deux et trois couleurs par sommet : les couleurs sont identiques. Un contrôleur séparé vérifie chaque coloration affichée.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
