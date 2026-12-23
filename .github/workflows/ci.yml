@@ -29,3 +29,11 @@ jobs:
           cut -d, -f1-7 resultats/aleatoires.csv > target/attendu.csv
           cut -d, -f1-7 target/bench/aleatoires.csv > target/obtenu.csv
           diff target/attendu.csv target/obtenu.csv
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: La page web donne les mêmes couleurs que Java
+        run: |
+          mvn -q -B exec:java -Dexec.mainClass=ExportReference -Dexec.args=target/reference-java.txt
+          diff web/test/reference-java.txt target/reference-java.txt
+          node --test web/test/coloration.test.mjs

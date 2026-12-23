@@ -1,0 +1,252 @@
+@font-face {
+  font-family: Archivo;
+  src: url(polices/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --papier: #fff;
+  --noir: #000;
+  --gris: #595959;
+  --filet: #d6d6d6;
+  --creux: #f1f1f1;
+  /* huit encres mates, toutes lisibles sous un chiffre noir */
+  --e1: #e2705c;
+  --e2: #6f9fce;
+  --e3: #e6c04a;
+  --e4: #6caa74;
+  --e5: #efb0bf;
+  --e6: #b58a5e;
+  --e7: #a9d9d3;
+  --e8: #a3a5a8;
+  --marge: clamp(16px, 2.6vw, 40px);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--papier);
+  color: var(--noir);
+  font: 400 16px/1.45 Archivo, 'Arial Narrow', Arial, sans-serif;
+}
+h1, h2, svg text { word-spacing: .1em; }
+h1, h2, .nuancier strong, .nuancier .nom, .encre, svg text { font-stretch: 62%; font-weight: 800; }
+h2 { font-size: 26px; line-height: 1.1; }
+p { text-wrap: pretty; }
+
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type='number'] {
+  min-height: 44px;
+  background: var(--papier);
+  border: 2px solid var(--noir);
+  border-radius: 0;
+  padding: 0 14px;
+}
+button { cursor: pointer; font-weight: 600; }
+button:hover:not(:disabled) { background: var(--creux); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { color: #767676; border-color: #b5b5b5; cursor: default; }
+button.plein:not(:disabled) { background: var(--noir); color: var(--papier); }
+button.plein:hover:not(:disabled) { background: #333; }
+:focus-visible { outline: 3px solid #1d5fa8; outline-offset: 2px; }
+
+/* L'outil occupe le premier écran, le nuancier reste en bas */
+.atelier { display: flex; flex-direction: column; min-height: 100dvh; }
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 16px var(--marge) 12px;
+}
+h1 { font-size: 40px; line-height: 1; white-space: nowrap; }
+header p { max-width: 78ch; }
+header b { font-weight: 700; }
+
+.reglages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 24px;
+  padding: 0 var(--marge) 12px;
+  border-bottom: 3px solid var(--noir);
+}
+.champ { border: 0; padding: 0; min-width: 0; }
+.champ > label, legend { display: block; font-size: 14px; color: var(--gris); padding: 0; margin-bottom: 3px; }
+#graine { width: 92px; }
+.choix { display: flex; }
+.choix label { position: relative; cursor: pointer; }
+.choix label + label { margin-left: -2px; }
+.choix input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.choix span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--noir);
+  font-weight: 600;
+}
+.choix label:hover span { background: var(--creux); }
+.choix input:checked + span { background: var(--noir); color: var(--papier); }
+.choix input:focus-visible + span { outline: 3px solid #1d5fa8; outline-offset: 2px; position: relative; z-index: 1; }
+.actions { display: flex; gap: 8px; }
+.aide { flex: 1 1 260px; font-size: 14px; line-height: 1.35; color: var(--gris); align-self: center; padding-top: 16px; }
+
+.planches { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 380px; }
+.planche {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) 208px;
+  gap: 4px 12px;
+  padding: 12px var(--marge) 8px;
+  min-width: 0;
+}
+.planche + .planche { border-left: 3px solid var(--noir); }
+.planche h2 { grid-column: 2; }
+.feuille { grid-area: 1 / 1 / 3 / 2; width: 100%; height: 100%; min-height: 0; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.planches[data-outil='deplacer'] .feuille { cursor: default; }
+.planches[data-outil='deplacer'] .sommet { cursor: grab; }
+.planches[data-outil='effacer'] .feuille { cursor: default; }
+.planches[data-outil='effacer'] .sommet, .planches[data-outil='effacer'] .arete { cursor: pointer; }
+
+.arete { stroke: var(--noir); stroke-width: 3; }
+.arete.prise { stroke: transparent; stroke-width: 22; }
+.arete.chemin { stroke-width: 11; }
+.feuille.montre .arete:not(.chemin, .prise) { stroke: #a8a8a8; }
+.brouillon { stroke: var(--noir); stroke-width: 3; stroke-dasharray: 8 7; pointer-events: none; }
+.sommet { outline: none; }
+.sommet .fond { fill: var(--papier); }
+.sommet .tour { fill: none; stroke: var(--noir); stroke-width: 3.5; }
+.sommet .coupe { stroke: var(--noir); stroke-width: 3; }
+.sommet .halo { fill: var(--papier); stroke: var(--noir); stroke-width: 4; }
+.sommet text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.sommet .etiquette circle { fill: var(--noir); stroke: var(--papier); stroke-width: 2; }
+.sommet .etiquette text { fill: var(--papier); font-size: 15px; font-weight: 700; font-stretch: 80%; }
+.sommet.choisi .tour, .sommet.cible .tour { stroke-width: 8; }
+.sommet:focus-visible .tour { stroke: #1d5fa8; stroke-width: 8; }
+.trame { stroke: var(--noir); stroke-opacity: .32; }
+.feuille .chiffre { paint-order: stroke; stroke-width: 5px; stroke-linejoin: round; }
+.invite { font-size: 25px; text-anchor: middle; pointer-events: none; }
+.neuf .secteurs { animation: tirage .28s cubic-bezier(.2, .8, .3, 1); transform-origin: 0 0; }
+@keyframes tirage { from { transform: scale(.2); } }
+
+.motif { grid-column: 2; min-height: 0; height: 0; min-height: 100%; overflow-y: auto; font-size: 15px; line-height: 1.38; padding-right: 4px; }
+.motif p + p { margin-top: 8px; }
+.motif .recoit { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-weight: 700; }
+.motif h3 { font-size: 15px; font-weight: 700; margin: 12px 0 2px; }
+.motif ul { list-style: none; padding: 0; }
+.motif li button {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--filet);
+  text-align: left;
+  font-weight: 400;
+}
+.motif li button[aria-pressed='true'] { background: var(--creux); box-shadow: inset 0 0 0 2px var(--noir); }
+.encre { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--noir); font-size: 18px; line-height: 1; }
+
+/* Encres et trames, partagées par les pastilles HTML et le nuancier */
+.encre, .nuancier li { background-color: var(--fond); }
+.t1 { background-image: repeating-linear-gradient(45deg, rgb(0 0 0 / .3) 0 2px, transparent 2px 7px); }
+.t2 { background-image: radial-gradient(rgb(0 0 0 / .34) 1.6px, transparent 1.9px); background-size: 7px 7px; }
+.t3 { background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / .3) 0 2px, transparent 2px 7px); }
+.t1, .t2, .t3 { text-shadow: 0 0 3px var(--fond), 0 0 3px var(--fond), 0 0 3px var(--fond), 0 0 3px var(--fond); }
+
+.presse {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--papier);
+  border-top: 3px solid var(--noir);
+  padding: 10px var(--marge) 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.marche { display: flex; align-items: center; gap: 6px; }
+.marche button { flex: none; }
+.marche button:has(svg) { width: 44px; padding: 0; display: grid; place-items: center; }
+.marche svg { width: 20px; fill: currentColor; stroke: currentColor; stroke-width: 2; }
+#lecture { width: 112px; }
+#etape { flex: 1 1 60px; min-width: 0; width: 60px; height: 44px; accent-color: var(--noir); margin: 0 10px; }
+#rang { min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+.nuancier { display: grid; grid-template-columns: 84px 58px 1fr; align-items: center; height: 46px; }
+.nuancier .nom { font-size: 24px; line-height: 1; }
+.nuancier strong { font-size: 50px; line-height: .9; font-weight: 900; font-variant-numeric: tabular-nums; }
+.nuancier ol { list-style: none; padding: 0; height: 100%; display: grid; grid-template-columns: repeat(var(--places), minmax(0, 1fr)); border-bottom: 2px solid var(--noir); }
+.nuancier li {
+  display: grid;
+  place-items: center;
+  border: solid var(--noir);
+  border-width: 2px 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+}
+.nuancier li:first-child { border-left-width: 2px; }
+.nuancier li.neuve { animation: raclette .34s cubic-bezier(.2, .8, .3, 1); }
+@keyframes raclette { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+#verdict { min-height: 1.45em; font-weight: 600; }
+
+.notes {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 40px 56px;
+  padding: 56px var(--marge) 72px;
+  border-top: 3px solid var(--noir);
+}
+.notes h2 { font-size: 30px; margin-bottom: 12px; text-wrap: balance; }
+.notes p { max-width: 62ch; }
+.notes p + p { margin-top: 12px; }
+.notes button { margin-top: 18px; }
+
+@media (max-width: 1180px) {
+  header { flex-direction: column; align-items: flex-start; }
+  .aide { padding-top: 0; }
+  .planche { grid-template: auto minmax(300px, 1fr) 190px / minmax(0, 1fr); }
+  .planche h2 { grid-column: 1; }
+  .feuille { grid-area: 2 / 1; }
+  .motif { grid-column: 1; }
+  .notes { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 34px; }
+  header p, .motif { font-size: 15px; }
+  .reglages { gap: 10px 14px; }
+  button, select, input[type='number'], .choix span { padding: 0 11px; }
+  .champ:first-child { flex: 1 1 240px; }
+  .actions { order: 1; }
+  .champ:has([name=outil]) { order: 2; }
+  .aide { order: 3; }
+  .champ:first-child select { width: 100%; }
+  .aide { flex-basis: 100%; }
+  .planches { grid-template-columns: minmax(0, 1fr); }
+  .planche { grid-template: auto auto auto / minmax(0, 1fr); }
+  .planche + .planche { border-left: 0; border-top: 3px solid var(--noir); }
+  .feuille { height: auto; aspect-ratio: 440 / 480; }
+  .motif { height: 170px; min-height: 0; }
+  .presse { padding: 6px var(--marge) 8px; gap: 5px; }
+  .marche { gap: 4px; }
+  #debut, #fin { display: none; }
+  #lecture { width: 92px; padding: 0; }
+  #etape { margin: 0 6px; }
+  .nuancier { height: 34px; grid-template-columns: 62px 40px 1fr; }
+  .nuancier .nom { font-size: 20px; }
+  .nuancier strong { font-size: 36px; }
+  .nuancier li { font-size: 17px; }
+  #verdict { font-size: 14px; line-height: 1.3; min-height: 2.6em; }
+  .notes { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neuf .secteurs, .nuancier li.neuve { animation: none; }
+}

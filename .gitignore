@@ -18,6 +18,11 @@ hs_err_pid*.log
 
 # Secrets
 .env
+.env.*
+
+# Déploiement et captures de travail
+.vercel
+.travail/
 
 # Sorties du menu interactif
 /*.csv
