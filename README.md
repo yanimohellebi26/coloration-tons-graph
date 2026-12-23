@@ -93,3 +93,7 @@ docs/                         rapport et images d'origine
 ```
 
 Le graphe est stocké en matrice d'adjacence (1000 sommets au plus) et les distances sont calculées par un parcours en largeur depuis chaque sommet.
+
+## Licence
+
+Code sous licence [MIT](LICENSE), avec l'accord des deux auteurs.
