@@ -1,5 +1,7 @@
 # Coloration par tons de graphes
 
+**Démo en ligne : [coloration-tons.vercel.app](https://coloration-tons.vercel.app)**, sans compte.
+
 [![CI](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml)
 
 Adaptation en Java de deux algorithmes classiques, le glouton et DSATUR, à la **coloration par tons** : chaque sommet reçoit *b* couleurs au lieu d'une, et deux sommets peuvent en partager d'autant plus qu'ils sont éloignés. Projet universitaire de L3 réalisé à deux (auteurs dans le [rapport](docs/rapport.pdf)).
