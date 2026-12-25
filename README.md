@@ -1,8 +1,8 @@
 # Coloration par tons de graphes
 
-> **In English.** Tone colouring gives each vertex of a graph a set of b colours, and two vertices at distance d must share fewer than d of them. This two-person university project adapts the greedy and DSATUR algorithms to it, in Java. On 20 random graphs of 100 vertices (b = 2), DSATUR uses 38.50 colours on average against 42.35 for greedy, and an independent checker validates every colouring. Both are heuristics: they give an upper bound, not the optimum. [Draw a graph and watch them compete](https://coloration-tons.vercel.app).
+> **In English.** Tone colouring gives each vertex of a graph a set of b colours, and two vertices at distance d must share fewer than d of them. This two-person university project adapts the greedy and DSATUR algorithms to it, in Java. On 20 random graphs of 100 vertices (b = 2), DSATUR uses 38.50 colours on average against 42.35 for greedy, and an independent checker validates every colouring. Both are heuristics: they give an upper bound, not the optimum. [Draw a graph and watch them compete](https://coloration-tons.vercel.app/en).
 
-**Démo en ligne : [coloration-tons.vercel.app](https://coloration-tons.vercel.app)**, sans compte.
+**Démo en ligne : [coloration-tons.vercel.app](https://coloration-tons.vercel.app)**, sans compte, en français et en [anglais](https://coloration-tons.vercel.app/en).
 
 [![CI](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml)
 
@@ -48,7 +48,7 @@ mvn -q compile exec:java -Dexec.mainClass=Benchmark
 
 ## Page web
 
-`web/` contient une version navigateur du glouton et de DSATUR, sans dépendance ni compilation. On y dessine un graphe à la souris, au doigt ou au clavier (Entrée relie, flèches déplacent, N ajoute, Suppr efface), on choisit b de 1 à 3, puis on avance pas à pas. Chaque étape dit pourquoi ce sommet passe et quelle paire interdit chaque couleur refusée.
+`web/` contient une version navigateur du glouton et de DSATUR, sans dépendance ni compilation. On y dessine un graphe à la souris, au doigt ou au clavier (Entrée relie, flèches déplacent, N ajoute, Suppr efface), on choisit b de 1 à 3, puis on avance pas à pas. Chaque étape dit pourquoi ce sommet passe et quelle paire interdit chaque couleur refusée. La page existe en français (`index.html`) et en anglais (`en.html`) ; le dessin suit quand on change de langue.
 
 ```bash
 python3 -m http.server -d web    # puis ouvrir http://localhost:8000
@@ -58,12 +58,12 @@ python3 -m http.server -d web    # puis ouvrir http://localhost:8000
 
 ```bash
 mvn test                                  # Java
-node --test web/test/coloration.test.mjs  # page web (Node 20 ou plus)
+node --test web/test/*.test.mjs           # page web (Node 20 ou plus)
 ```
 
 Les 18 tests JUnit vérifient chaque coloration avec un contrôleur indépendant des algorithmes, sur des graphes circulants, aléatoires, complets et sans arête. Ils contrôlent aussi les distances et des cas dont l'optimum est connu : graphes bipartis, graphe couronne et graphe complet.
 
-Les tests de la page comparent ses couleurs à celles de Java sur 146 graphes, pour b = 1, 2 et 3, et repassent un contrôleur de validité. Les couleurs de référence viennent d'`ExportReference` ; la CI vérifie qu'elles sont à jour :
+Les tests de la page comparent ses couleurs à celles de Java sur 146 graphes, pour b = 1, 2 et 3, et repassent un contrôleur de validité. D'autres vérifient que les versions française et anglaise gardent la même structure et les mêmes phrases. Les couleurs de référence viennent d'`ExportReference` ; la CI vérifie qu'elles sont à jour :
 
 ```bash
 mvn -q compile exec:java -Dexec.mainClass=ExportReference

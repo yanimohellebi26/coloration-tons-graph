@@ -1,15 +1,11 @@
 import { aleatoire, aretes, chemin, circulant, colorer, couronne, estValide } from './coloration.js';
+import { TEXTES } from './textes.js';
 
 const LARGEUR = 440;
 const HAUTEUR = 480;
 const MAX = 24; // un sommet par lettre, de A à X
 const ALGOS = ['glouton', 'dsatur'];
-const NOMS = { glouton: 'Le glouton', dsatur: 'DSATUR' };
-const AIDES = {
-  dessiner: 'Touchez la feuille pour poser un sommet. Pour en relier deux, glissez de l’un à l’autre ou touchez-les tour à tour.',
-  deplacer: 'Glissez un sommet pour le déplacer. Les couleurs ne changent pas : seules les arêtes comptent.',
-  effacer: 'Touchez un sommet ou une arête pour l’enlever. Les lettres suivantes se décalent.',
-};
+const T = TEXTES[document.documentElement.lang] ?? TEXTES.fr;
 
 const $ = (s, racine = document) => racine.querySelector(s);
 const lettre = (i) => String.fromCharCode(65 + i);
@@ -157,11 +153,15 @@ function memoriser() {
 function annuler() {
   const avant = etat.passe.pop();
   if (!avant) return;
-  const { adj, points, b, exemple, graine } = JSON.parse(avant);
-  suivreEtape(() => Object.assign(etat, { adj, points, b, attente: null }));
+  suivreEtape(() => restaurer(avant));
+  calculer();
+}
+
+function restaurer(texte) {
+  const { adj, points, b, exemple, graine } = JSON.parse(texte);
+  Object.assign(etat, { adj, points, b, attente: null });
   $('#exemple').value = exemple;
   $('#graine').value = graine;
-  calculer();
 }
 
 /** Garde l'étape en cours ; un dessin déjà fini reste fini après la modification. */
@@ -186,7 +186,7 @@ function empiler(p) {
 }
 
 function ajouterSommet(p, voisin = null) {
-  if (etat.adj.length >= MAX) return annoncer(`La feuille est pleine : ${MAX} sommets au plus. Effacez-en un pour continuer.`);
+  if (etat.adj.length >= MAX) return annoncer(T.pleine(MAX));
   modifier(() => {
     empiler(p);
     if (voisin !== null) relierSommets(voisin, etat.adj.length - 1);
@@ -243,14 +243,14 @@ function aller(etape, anime = false) {
 function arreter() {
   clearInterval(etat.minuterie);
   etat.minuterie = 0;
-  $('#lecture').textContent = 'Lecture';
+  $('#lecture').textContent = T.lecture;
 }
 
 function lire() {
   if (etat.minuterie) return arreter();
   if (!etat.adj.length) return;
   if (etat.etape >= etat.adj.length) aller(0);
-  $('#lecture').textContent = 'Pause';
+  $('#lecture').textContent = T.pause;
   const avancer = () => {
     aller(etat.etape + 1, true);
     if (etat.etape >= etat.adj.length) arreter();
@@ -386,53 +386,39 @@ function dessinerFeuille(algo, anime) {
     g.setAttribute('role', algo === 'glouton' ? 'button' : 'img');
     if (algo === 'glouton') g.setAttribute('tabindex', '0');
     const voisins = etat.adj[i].flatMap((lie, j) => (lie ? [lettre(j)] : []));
-    g.setAttribute('aria-label', `Sommet ${lettre(i)}, ${ton ? `couleurs ${ton.join(', ')}` : 'pas encore coloré'}, ${voisins.length ? `relié à ${voisins.join(', ')}` : 'sans arête'}`);
+    g.setAttribute('aria-label', T.sommet(lettre(i), ton, voisins));
     svg.append(g);
   });
   if (!etat.adj.length)
-    svg.append(ns('text', { x: LARGEUR / 2, y: HAUTEUR / 2, class: 'invite' }, 'Touchez ici pour poser un sommet'));
+    svg.append(ns('text', { x: LARGEUR / 2, y: HAUTEUR / 2, class: 'invite' }, T.invite));
   placer(svg);
   if (avaitFocus !== null) $(`.sommet[data-i="${Math.min(avaitFocus, etat.adj.length - 1)}"]`, svg)?.focus();
   $('.motif', planche).innerHTML = expliquer(algo, courante);
 }
 
-const enumerer = (liste) => {
-  const noms = liste.slice(0, 3).map(lettre);
-  if (liste.length > 3) noms.push(liste.length === 4 ? 'un autre' : `${liste.length - 3} autres`);
-  return noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0];
-};
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-
 function pourquoi(algo, e) {
   const s = lettre(e.sommet);
-  if (algo === 'glouton') return e.sommet ? `Il suit l’ordre des lettres : après ${lettre(e.sommet - 1)}, c’est au tour de ${s}.` : `Il suit l’ordre des lettres et commence par ${s}.`;
-  if (etat.etape === etat.adj.length) return `${s} est le dernier sommet à colorer.`;
-  const zone = etat.b === 1 ? 'parmi ses voisins' : `à distance ${etat.b} ou moins`;
-  const debut = e.saturation
-    ? `${s} voit ${pluriel(e.saturation, 'couleur')} ${zone}${e.memeSaturation.length ? '' : ', plus que les autres sommets restants'}.`
-    : `Aucun sommet restant ne voit de couleur ${zone}.`;
+  if (algo === 'glouton') return T.ordre(s, e.sommet ? lettre(e.sommet - 1) : null);
+  if (etat.etape === etat.adj.length) return T.dernier(s);
+  const debut = T.saturation(s, etat.b, e.saturation, !e.memeSaturation.length);
   if (!e.memeSaturation.length) return debut;
-  const aretesDe = pluriel(e.degre, 'arête');
-  if (!e.memeDegre.length) return `${debut} ${e.saturation ? `Égalité avec ${enumerer(e.memeSaturation)} : ${s}` : s} passe devant avec ${aretesDe}.`;
-  return `${debut} À ${aretesDe}, ${s} est à égalité avec ${enumerer(e.memeDegre)} : la première lettre passe.`;
+  if (!e.memeDegre.length) return `${debut} ${T.parDegre(s, e.degre, e.memeSaturation.map(lettre), e.saturation)}`;
+  return `${debut} ${T.parLettre(s, e.degre, e.memeDegre.map(lettre))}`;
 }
 
 function raisonRefus(e, r) {
-  const paire = `${lettre(e.sommet)} et ${lettre(r.autre)}`;
-  if (r.distance === 1) return `${paire} sont voisins, ${lettre(r.autre)} l’a déjà.`;
-  const liste = [...r.communes].sort((x, y) => x - y);
-  return `${paire}, à distance ${r.distance}, auraient ${liste.slice(0, -1).join(', ')} et ${liste.at(-1)} en commun.`;
+  const [s, autre] = [lettre(e.sommet), lettre(r.autre)];
+  if (r.distance === 1) return T.refusVoisins(s, autre);
+  return T.refusDistance(s, autre, r.distance, [...r.communes].sort((x, y) => x - y));
 }
 
 function expliquer(algo, e) {
-  if (!e)
-    return algo === 'glouton'
-      ? '<p>Prend les sommets dans l’ordre des lettres et leur donne les plus petits numéros permis.</p>'
-      : '<p>Prend d’abord le sommet qui voit le plus de couleurs différentes autour de lui, puis les plus petits numéros permis.</p>';
+  if (!e) return `<p>${T.principe[algo]}</p>`;
   const refus = e.refus.map((r, k) => `<li><button type="button" data-refus="${k}" aria-pressed="${k === etat.refus[algo]}">${pastille(r.couleur)}<span>${raisonRefus(e, r)}</span></button></li>`);
-  return `<p class="recoit">${lettre(e.sommet)} reçoit ${e.couleurs.map(pastille).join('')}</p>
+  const titre = T.refuses(refus.length);
+  return `<p class="recoit">${T.recoit(lettre(e.sommet))} ${e.couleurs.map(pastille).join('')}</p>
     <p>${pourquoi(algo, e)}</p>
-    ${refus.length ? `<h3>${refus.length > 1 ? `${refus.length} numéros refusés` : 'Un numéro refusé'}</h3><ul>${refus.join('')}</ul>` : '<p>Aucun numéro refusé.</p>'}`;
+    ${refus.length ? `<h3>${titre}</h3><ul>${refus.join('')}</ul>` : `<p>${titre}</p>`}`;
 }
 
 function dessinerNuanciers(anime) {
@@ -453,12 +439,10 @@ function dessinerNuanciers(anime) {
 function verdict() {
   const { glouton, dsatur } = etat.resultats;
   if (!etat.adj.length || etat.etape < etat.adj.length) return '';
-  if (!glouton.valide || !dsatur.valide) return 'Le contrôleur a trouvé une erreur dans une coloration.';
+  if (!glouton.valide || !dsatur.valide) return T.erreur;
   const ecart = Math.abs(glouton.total - dsatur.total);
-  const controle = 'Les deux colorations passent le contrôle.';
-  if (!ecart) return `Égalité à ${pluriel(glouton.total, 'couleur')}. ${controle}`;
-  const [moins, plus] = glouton.total < dsatur.total ? ALGOS : [...ALGOS].reverse();
-  return `${NOMS[plus]} dépense ${pluriel(ecart, 'couleur')} de plus que ${NOMS[moins].replace('Le', 'le')}. ${controle}`;
+  const resultat = ecart ? T.ecart(glouton.total < dsatur.total ? 'glouton' : 'dsatur', ecart) : T.egalite(glouton.total);
+  return `${resultat} ${T.controle}`;
 }
 
 function annoncer(texte) {
@@ -473,7 +457,7 @@ function dessiner(anime = false) {
   $('#etape').max = n;
   $('#etape').value = etat.etape;
   $('#etape').disabled = !n;
-  $('#rang').textContent = `${etat.etape} sur ${n}`;
+  $('#rang').textContent = T.rang(etat.etape, n);
   $('#debut').disabled = $('#avant').disabled = etat.etape === 0;
   $('#fin').disabled = $('#apres').disabled = etat.etape >= n;
   $('#lecture').disabled = !n;
@@ -481,8 +465,8 @@ function dessiner(anime = false) {
   $('#vider').disabled = !n;
   $('#champ-graine').hidden = $('#exemple').value !== 'aleatoire';
   $(`input[name=b][value="${etat.b}"]`).checked = true;
-  $('#regle-b').textContent = pluriel(etat.b, 'couleur');
-  $('#aide').textContent = AIDES[etat.outil];
+  $('#regle-b').textContent = T.couleurs(etat.b);
+  $('#aide').textContent = T.aides[etat.outil];
   annoncer(verdict());
 }
 
@@ -674,10 +658,36 @@ $('#voir-contre').addEventListener('click', () => {
   else lire();
 });
 
+/* ---------- Changer de langue sans perdre le dessin ---------- */
+
+const CLE = 'coloration-dessin';
+
+$('.langue').addEventListener('click', () => {
+  try {
+    sessionStorage.setItem(CLE, JSON.stringify({ dessin: instantane(), etape: etat.etape }));
+  } catch { /* stockage refusé : l'autre page part de son exemple */ }
+});
+
+function reprendre() {
+  try {
+    const garde = JSON.parse(sessionStorage.getItem(CLE));
+    sessionStorage.removeItem(CLE);
+    if (!garde) return false;
+    restaurer(garde.dessin);
+    calculer();
+    aller(garde.etape);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Le navigateur peut avoir gardé les réglages d'une visite précédente
 $('#graine').value = 7;
 $('input[name=outil][value=dessiner]').checked = true;
-charger('aleatoire');
-etat.passe = [];
-if (mouvementReduit.matches) aller(etat.adj.length);
-else lire();
+if (!reprendre()) {
+  charger('aleatoire');
+  etat.passe = [];
+  if (mouvementReduit.matches) aller(etat.adj.length);
+  else lire();
+}
