@@ -4,6 +4,10 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": ".",
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/en", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

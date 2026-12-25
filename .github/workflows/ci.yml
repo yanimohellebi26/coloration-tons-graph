@@ -36,4 +36,4 @@ jobs:
         run: |
           mvn -q -B exec:java -Dexec.mainClass=ExportReference -Dexec.args=target/reference-java.txt
           diff web/test/reference-java.txt target/reference-java.txt
-          node --test web/test/coloration.test.mjs
+          node --test web/test/*.test.mjs
