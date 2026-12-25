@@ -1,8 +1,8 @@
 # Coloration par tons de graphes
 
-> **In English.** Tone colouring gives each vertex of a graph a set of b colours, and two vertices at distance d must share fewer than d of them. This two-person university project adapts the greedy and DSATUR algorithms to it, in Java. On 20 random graphs of 100 vertices (b = 2), DSATUR uses 38.50 colours on average against 42.35 for greedy, and an independent checker validates every colouring. Both are heuristics: they give an upper bound, not the optimum. [Draw a graph and watch them compete](https://coloration-tons.vercel.app/en).
+> **In English.** Tone colouring gives each vertex of a graph a set of b colours, and two vertices at distance d must share fewer than d of them. This two-person university project adapts the greedy and DSATUR algorithms to it, in Java. On 20 random graphs of 100 vertices (b = 2), DSATUR uses 38.50 colours on average against 42.35 for greedy, and an independent checker validates every colouring. Both are heuristics: they give an upper bound, not the optimum. [Draw a graph and watch them compete](https://coloration-tons.vercel.app/?lang=en).
 
-**Démo en ligne : [coloration-tons.vercel.app](https://coloration-tons.vercel.app)**, sans compte, en français et en [anglais](https://coloration-tons.vercel.app/en).
+**Démo en ligne : [coloration-tons.vercel.app](https://coloration-tons.vercel.app)**, sans compte, en français et en [anglais](https://coloration-tons.vercel.app/?lang=en).
 
 [![CI](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/coloration-tons-graph/actions/workflows/ci.yml)
 
