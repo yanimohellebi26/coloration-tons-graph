@@ -5,6 +5,7 @@
   "installCommand": "",
   "outputDirectory": ".",
   "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     { "source": "/", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/en", "permanent": false }
   ],
